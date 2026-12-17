@@ -169,6 +169,36 @@ function test_chat_token_builder()
     luaunit.assertEquals(EXPIRE, chat.service.privileges[access_token.PRIVILEGE_CHAT_APP])
 end
 
+-- Verifies Chat user access, RTC role and RTM login.
+function test_chat_user_token_with_privilege()
+    local token = chat_token_builder.build_chat_user_token_with_privilege(
+        APP_ID, APP_CERTIFICATE, USER_ID, CHANNEL_NAME, UID_STRING, "rtm-user",
+        rtc_token_builder.ROLE_PUBLISHER, EXPIRE, 120)
+    local parsed = parse_token(token)
+    local chat = parsed:get_services(access_token.SERVICE_TYPE_CHAT)[1]
+    local rtc = parsed:get_services(access_token.SERVICE_TYPE_RTC)[1]
+    local rtm = parsed:get_services(access_token.SERVICE_TYPE_RTM)[1]
+    luaunit.assertEquals(chat.service.privileges, {[access_token.PRIVILEGE_CHAT_USER] = EXPIRE})
+    luaunit.assertEquals(rtc.service.privileges[access_token.PRIVILEGE_JOIN_CHANNEL], 120)
+    luaunit.assertEquals(rtc.service.privileges[access_token.PRIVILEGE_PUBLISH_AUDIO_STREAM], 120)
+    luaunit.assertEquals(rtm.service.privileges[access_token.PRIVILEGE_LOGIN], EXPIRE)
+end
+
+-- Verifies Chat app access, RTC role and RTM login.
+function test_chat_app_token_with_privilege()
+    local token = chat_token_builder.build_chat_app_token_with_privilege(
+        APP_ID, APP_CERTIFICATE, CHANNEL_NAME, UID_STRING, "rtm-user",
+        rtc_token_builder.ROLE_SUBSCRIBER, EXPIRE, 120)
+    local parsed = parse_token(token)
+    local chat = parsed:get_services(access_token.SERVICE_TYPE_CHAT)[1]
+    local rtc = parsed:get_services(access_token.SERVICE_TYPE_RTC)[1]
+    local rtm = parsed:get_services(access_token.SERVICE_TYPE_RTM)[1]
+    luaunit.assertEquals(chat.service.privileges, {[access_token.PRIVILEGE_CHAT_APP] = EXPIRE})
+    luaunit.assertEquals(rtc.service.privileges[access_token.PRIVILEGE_JOIN_CHANNEL], 120)
+    luaunit.assertEquals(rtc.service.privileges[access_token.PRIVILEGE_PUBLISH_AUDIO_STREAM], nil)
+    luaunit.assertEquals(rtm.service.privileges[access_token.PRIVILEGE_LOGIN], EXPIRE)
+end
+
 -- Verifies FPA Builder token contents.
 function test_fpa_token_builder()
     local token = fpa_token_builder.build_token(APP_ID, APP_CERTIFICATE)

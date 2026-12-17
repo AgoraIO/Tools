@@ -1,6 +1,7 @@
 package io.agora.chat;
 
 import io.agora.media.AccessToken2;
+import io.agora.media.RtcTokenBuilder2;
 
 public class ChatTokenBuilder2 {
 
@@ -52,6 +53,154 @@ public class ChatTokenBuilder2 {
 
         serviceChat.addPrivilegeChat(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP, expire);
         accessToken.addService(serviceChat);
+
+        try {
+            return accessToken.build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "";
+        }
+    }
+
+    /**
+     * Builds a Chat user token with RTC and RTM privileges.
+     *
+     * @param appId            The App ID issued to you by Agora. If you do not have an App ID, create one in
+     *                         Agora Dashboard.
+     * @param appCertificate   Certificate of the application that you registered in the Agora Dashboard.
+     * @param userId           The unique ID of the user in the Chat service.
+     * @param channelName      The unique channel name for the AgoraRTC session. The string length must be less
+     *                         than 64 bytes. Supported characters are:
+     *                         - The 26 lowercase English letters: a to z.
+     *                         - The 26 uppercase English letters: A to Z.
+     *                         - The 10 digits: 0 to 9.
+     *                         - The space character.
+     *                         - "!", "#", "$", "%", "&amp;", "(", ")", "+", "-", ":", ";", "&lt;", "=", ".",
+     *                           ">", "?", "@", "[", "]", "^", "_", "{", "}", "|", "~", ",".
+     * @param rtcAccount       The RTC user's account, up to 255 bytes. Use the same account when joining the
+     *                         RTC channel.
+     * @param rtmAccount       The RTM user's account, up to 64 bytes. Use the same account when logging in to
+     *                         Signaling (RTM).
+     * @param rtcRole          The role of the user in the RTC channel.
+     *                         - ROLE_PUBLISHER: Recommended for voice and video calls and live broadcasts.
+     *                           Grants the privileges to join the channel and publish audio, video, and data
+     *                           streams.
+     *                         - ROLE_SUBSCRIBER: Use for audience members in a live broadcast with co-host
+     *                           authentication enabled. The token grants only the privilege to join the
+     *                           channel. Without co-host authentication, subscribers have the same privileges
+     *                           as publishers.
+     * @param tokenExpire      The number of seconds from token generation until the token expires. For example,
+     *                         set tokenExpire to 600 for 10 minutes. This value also sets the lifetime of the
+     *                         Chat user privilege and the RTM login privilege. The entire token becomes invalid
+     *                         after this time, even if an RTC privilege expires later.
+     * @param privilegeExpire  The number of seconds from token generation until the RTC join and publish
+     *                         privileges granted to this role expire. For example, set privilegeExpire to 600
+     *                         for 10 minutes. This value must not exceed tokenExpire. If it does, the RTC
+     *                         privileges expire with the token.
+     * @return The Chat user token with RTC and RTM privileges.
+     */
+    public String buildUserTokenWithPrivilege(
+        String appId,
+        String appCertificate,
+        String userId,
+        String channelName,
+        String rtcAccount,
+        String rtmAccount,
+        RtcTokenBuilder2.Role rtcRole,
+        int tokenExpire,
+        int privilegeExpire
+    ) {
+        AccessToken2 accessToken = new AccessToken2(appId, appCertificate, tokenExpire);
+        AccessToken2.Service serviceChat = new AccessToken2.ServiceChat(userId);
+
+        serviceChat.addPrivilegeChat(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_USER, tokenExpire);
+        accessToken.addService(serviceChat);
+
+        AccessToken2.ServiceRtc serviceRtc = new AccessToken2.ServiceRtc(channelName, rtcAccount);
+        serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL, privilegeExpire);
+        if (rtcRole == RtcTokenBuilder2.Role.ROLE_PUBLISHER) {
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_AUDIO_STREAM, privilegeExpire);
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_VIDEO_STREAM, privilegeExpire);
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_DATA_STREAM, privilegeExpire);
+        }
+        accessToken.addService(serviceRtc);
+
+        AccessToken2.ServiceRtm serviceRtm = new AccessToken2.ServiceRtm(rtmAccount);
+        serviceRtm.addPrivilegeRtm(AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN, tokenExpire);
+        accessToken.addService(serviceRtm);
+
+        try {
+            return accessToken.build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "";
+        }
+    }
+
+    /**
+     * Builds a Chat app token with RTC and RTM privileges.
+     *
+     * @param appId            The App ID issued to you by Agora. If you do not have an App ID, create one in
+     *                         Agora Dashboard.
+     * @param appCertificate   Certificate of the application that you registered in the Agora Dashboard.
+     * @param channelName      The unique channel name for the AgoraRTC session. The string length must be less
+     *                         than 64 bytes. Supported characters are:
+     *                         - The 26 lowercase English letters: a to z.
+     *                         - The 26 uppercase English letters: A to Z.
+     *                         - The 10 digits: 0 to 9.
+     *                         - The space character.
+     *                         - "!", "#", "$", "%", "&amp;", "(", ")", "+", "-", ":", ";", "&lt;", "=", ".",
+     *                           ">", "?", "@", "[", "]", "^", "_", "{", "}", "|", "~", ",".
+     * @param rtcAccount       The RTC user's account, up to 255 bytes. Use the same account when joining the
+     *                         RTC channel.
+     * @param rtmAccount       The RTM user's account, up to 64 bytes. Use the same account when logging in to
+     *                         Signaling (RTM).
+     * @param rtcRole          The role of the user in the RTC channel.
+     *                         - ROLE_PUBLISHER: Recommended for voice and video calls and live broadcasts.
+     *                           Grants the privileges to join the channel and publish audio, video, and data
+     *                           streams.
+     *                         - ROLE_SUBSCRIBER: Use for audience members in a live broadcast with co-host
+     *                           authentication enabled. The token grants only the privilege to join the
+     *                           channel. Without co-host authentication, subscribers have the same privileges
+     *                           as publishers.
+     * @param tokenExpire      The number of seconds from token generation until the token expires. For example,
+     *                         set tokenExpire to 600 for 10 minutes. This value also sets the lifetime of the
+     *                         Chat app privilege and the RTM login privilege. The entire token becomes invalid
+     *                         after this time, even if an RTC privilege expires later.
+     * @param privilegeExpire  The number of seconds from token generation until the RTC join and publish
+     *                         privileges granted to this role expire. For example, set privilegeExpire to 600
+     *                         for 10 minutes. This value must not exceed tokenExpire. If it does, the RTC
+     *                         privileges expire with the token.
+     * @return The Chat app token with RTC and RTM privileges.
+     */
+    public String buildAppTokenWithPrivilege(
+        String appId,
+        String appCertificate,
+        String channelName,
+        String rtcAccount,
+        String rtmAccount,
+        RtcTokenBuilder2.Role rtcRole,
+        int tokenExpire,
+        int privilegeExpire
+    ) {
+        AccessToken2 accessToken = new AccessToken2(appId, appCertificate, tokenExpire);
+        AccessToken2.Service serviceChat = new AccessToken2.ServiceChat();
+
+        serviceChat.addPrivilegeChat(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP, tokenExpire);
+        accessToken.addService(serviceChat);
+
+        AccessToken2.ServiceRtc serviceRtc = new AccessToken2.ServiceRtc(channelName, rtcAccount);
+        serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL, privilegeExpire);
+        if (rtcRole == RtcTokenBuilder2.Role.ROLE_PUBLISHER) {
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_AUDIO_STREAM, privilegeExpire);
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_VIDEO_STREAM, privilegeExpire);
+            serviceRtc.addPrivilegeRtc(AccessToken2.PrivilegeRtc.PRIVILEGE_PUBLISH_DATA_STREAM, privilegeExpire);
+        }
+        accessToken.addService(serviceRtc);
+
+        AccessToken2.ServiceRtm serviceRtm = new AccessToken2.ServiceRtm(rtmAccount);
+        serviceRtm.addPrivilegeRtm(AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN, tokenExpire);
+        accessToken.addService(serviceRtm);
 
         try {
             return accessToken.build();

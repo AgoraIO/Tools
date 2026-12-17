@@ -1,6 +1,7 @@
 package io.agora.chat;
 
 import io.agora.media.AccessToken2;
+import io.agora.media.RtcTokenBuilder2;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -44,5 +45,41 @@ public class ChatTokenBuilder2Test {
         assertEquals(expire, accessToken.expire);
         assertEquals("", ((AccessToken2.ServiceChat)accessToken.getServices(AccessToken2.SERVICE_TYPE_CHAT).get(0)).getUserId());
         assertEquals(expire, (int)accessToken.getServices(AccessToken2.SERVICE_TYPE_CHAT).get(0).getPrivileges().get(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP.intValue));
+    }
+
+    @Test
+    public void testBuildUserTokenWithPrivilege() {
+        String token = new ChatTokenBuilder2().buildUserTokenWithPrivilege(
+                appId, appCertificate, userId, "room", "rtc-user", "rtm-user",
+                RtcTokenBuilder2.Role.ROLE_PUBLISHER, expire, 120);
+        AccessToken2 parsed = new AccessToken2();
+        assertTrue(parsed.parse(token));
+        assertTrue(parsed.verifySignature(appCertificate));
+        AccessToken2.ServiceChat chat = (AccessToken2.ServiceChat) parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT).get(0);
+        assertEquals(userId, chat.getUserId());
+        assertEquals(expire, (int) chat.getPrivileges().get(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_USER.intValue));
+        AccessToken2.Service rtc = parsed.getServices(AccessToken2.SERVICE_TYPE_RTC).get(0);
+        assertEquals(4, rtc.getPrivileges().size());
+        assertEquals(120, (int) rtc.getPrivileges().get(AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL.intValue));
+        AccessToken2.Service rtm = parsed.getServices(AccessToken2.SERVICE_TYPE_RTM).get(0);
+        assertEquals(expire, (int) rtm.getPrivileges().get(AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN.intValue));
+    }
+
+    @Test
+    public void testBuildAppTokenWithPrivilege() {
+        String token = new ChatTokenBuilder2().buildAppTokenWithPrivilege(
+                appId, appCertificate, "room", "rtc-user", "rtm-user",
+                RtcTokenBuilder2.Role.ROLE_SUBSCRIBER, expire, 120);
+        AccessToken2 parsed = new AccessToken2();
+        assertTrue(parsed.parse(token));
+        assertTrue(parsed.verifySignature(appCertificate));
+        AccessToken2.ServiceChat chat = (AccessToken2.ServiceChat) parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT).get(0);
+        assertEquals("", chat.getUserId());
+        assertEquals(expire, (int) chat.getPrivileges().get(AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP.intValue));
+        AccessToken2.Service rtc = parsed.getServices(AccessToken2.SERVICE_TYPE_RTC).get(0);
+        assertEquals(1, rtc.getPrivileges().size());
+        assertEquals(120, (int) rtc.getPrivileges().get(AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL.intValue));
+        AccessToken2.Service rtm = parsed.getServices(AccessToken2.SERVICE_TYPE_RTM).get(0);
+        assertEquals(expire, (int) rtm.getPrivileges().get(AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN.intValue));
     }
 }

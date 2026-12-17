@@ -391,6 +391,48 @@ namespace AgoraIO.Tests
             return token;
         }
 
+        [Fact]
+        public void ChatToken_buildUserTokenWithPrivilege()
+        {
+            uint tokenExpirationInSeconds = expire;
+            const uint privilegeExpirationInSeconds = 120;
+            string token = ChatTokenBuilder2.buildUserTokenWithPrivilege(
+                appId, appCertificate, uidStr, channelName, "rtc-user", "rtm-user",
+                RtcTokenBuilder2.Role.RolePublisher, tokenExpirationInSeconds, privilegeExpirationInSeconds);
+            AccessToken2 parsed = new AccessToken2();
+            Assert.True(parsed.parse(token));
+            Assert.True(parsed.verifySignature(appCertificate));
+            var chat = (AccessToken2.ServiceChat)Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT));
+            Assert.Equal(uidStr, chat._userId);
+            Assert.Equal(tokenExpirationInSeconds, chat.getPrivileges()[(ushort)AccessToken2.PrivilegeChatEnum.PRIVILEGE_CHAT_USER]);
+            var rtc = Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_RTC));
+            Assert.Equal(4, rtc.getPrivileges().Count);
+            Assert.Equal(privilegeExpirationInSeconds, rtc.getPrivileges()[(ushort)AccessToken2.PrivilegeRtcEnum.PRIVILEGE_JOIN_CHANNEL]);
+            var rtm = Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_RTM));
+            Assert.Equal(tokenExpirationInSeconds, rtm.getPrivileges()[(ushort)AccessToken2.PrivilegeRtmEnum.PRIVILEGE_LOGIN]);
+        }
+
+        [Fact]
+        public void ChatToken_buildAppTokenWithPrivilege()
+        {
+            uint tokenExpirationInSeconds = expire;
+            const uint privilegeExpirationInSeconds = 120;
+            string token = ChatTokenBuilder2.buildAppTokenWithPrivilege(
+                appId, appCertificate, channelName, "rtc-user", "rtm-user",
+                RtcTokenBuilder2.Role.RoleSubscriber, tokenExpirationInSeconds, privilegeExpirationInSeconds);
+            AccessToken2 parsed = new AccessToken2();
+            Assert.True(parsed.parse(token));
+            Assert.True(parsed.verifySignature(appCertificate));
+            var chat = (AccessToken2.ServiceChat)Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT));
+            Assert.Equal("", chat._userId);
+            Assert.Equal(tokenExpirationInSeconds, chat.getPrivileges()[(ushort)AccessToken2.PrivilegeChatEnum.PRIVILEGE_CHAT_APP]);
+            var rtc = Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_RTC));
+            Assert.Equal(1, rtc.getPrivileges().Count);
+            Assert.Equal(privilegeExpirationInSeconds, rtc.getPrivileges()[(ushort)AccessToken2.PrivilegeRtcEnum.PRIVILEGE_JOIN_CHANNEL]);
+            var rtm = Assert.Single(parsed.getServices(AccessToken2.SERVICE_TYPE_RTM));
+            Assert.Equal(tokenExpirationInSeconds, rtm.getPrivileges()[(ushort)AccessToken2.PrivilegeRtmEnum.PRIVILEGE_LOGIN]);
+        }
+
         // Exercises FPA Builder2 token generation.
         [Fact]
         public string FpaToken_buildToken()

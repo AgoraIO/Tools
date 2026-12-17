@@ -91,6 +91,40 @@ fn test_chat_token_builders() {
     assert_eq!(EXPIRE, chat.service.privileges[&PRIVILEGE_CHAT_APP]);
 }
 
+/// Verifies Chat user access, RTC role and RTM login.
+#[test]
+fn test_chat_user_token_with_privilege() {
+    let token = chat_token_builder::build_chat_user_token_with_privilege(
+        APP_ID, APP_CERT, USER_ID, CHANNEL_NAME, "rtc-user", "rtm-user",
+        rtc_token_builder::ROLE_PUBLISHER, EXPIRE, 120,
+    ).unwrap();
+    let parsed = parse_token(token);
+    let chat = get_service::<ServiceChat>(&parsed, SERVICE_TYPE_CHAT);
+    let rtc = get_service::<ServiceRtc>(&parsed, SERVICE_TYPE_RTC);
+    let rtm = get_service::<ServiceRtm>(&parsed, SERVICE_TYPE_RTM);
+    assert_eq!(EXPIRE, chat.service.privileges[&PRIVILEGE_CHAT_USER]);
+    assert_eq!(4, rtc.service.privileges.len());
+    assert_eq!(120, rtc.service.privileges[&PRIVILEGE_JOIN_CHANNEL]);
+    assert_eq!(EXPIRE, rtm.service.privileges[&PRIVILEGE_LOGIN]);
+}
+
+/// Verifies Chat app access, RTC role and RTM login.
+#[test]
+fn test_chat_app_token_with_privilege() {
+    let token = chat_token_builder::build_chat_app_token_with_privilege(
+        APP_ID, APP_CERT, CHANNEL_NAME, "rtc-user", "rtm-user",
+        rtc_token_builder::ROLE_SUBSCRIBER, EXPIRE, 120,
+    ).unwrap();
+    let parsed = parse_token(token);
+    let chat = get_service::<ServiceChat>(&parsed, SERVICE_TYPE_CHAT);
+    let rtc = get_service::<ServiceRtc>(&parsed, SERVICE_TYPE_RTC);
+    let rtm = get_service::<ServiceRtm>(&parsed, SERVICE_TYPE_RTM);
+    assert_eq!(EXPIRE, chat.service.privileges[&PRIVILEGE_CHAT_APP]);
+    assert_eq!(1, rtc.service.privileges.len());
+    assert_eq!(120, rtc.service.privileges[&PRIVILEGE_JOIN_CHANNEL]);
+    assert_eq!(EXPIRE, rtm.service.privileges[&PRIVILEGE_LOGIN]);
+}
+
 /// Verifies the FPA token builder.
 #[test]
 fn test_fpa_token_builder() {

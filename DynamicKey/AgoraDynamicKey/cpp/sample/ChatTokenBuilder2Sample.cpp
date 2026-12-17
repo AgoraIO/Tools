@@ -20,7 +20,11 @@ int main(int argc, char const *argv[]) {
 
   std::string channel_name = "7d72365eb983485397e3e3f9d460bdda";
   std::string user_id = "test_user_id";
-  uint32_t expiration_in_seconds = 600;
+  std::string rtc_account = "2882341273";
+  std::string rtm_account = "2882341273";
+  UserRole rtc_role = UserRole::kRolePublisher;
+  uint32_t token_expiration_in_seconds = 3600;
+  uint32_t privilege_expiration_in_seconds = 3600;
 
   std::cout << "App Id:" << app_id << std::endl;
   std::cout << "App Certificate:" << app_certificate << std::endl;
@@ -32,12 +36,22 @@ int main(int argc, char const *argv[]) {
   }
 
   auto user_token = ChatTokenBuilder2::BuildUserToken(
-      app_id, app_certificate, user_id, expiration_in_seconds);
+      app_id, app_certificate, user_id, token_expiration_in_seconds);
   std::cout << "Chat User Token:" << user_token << std::endl;
 
   auto app_token = ChatTokenBuilder2::BuildAppToken(app_id, app_certificate,
-                                                    expiration_in_seconds);
+                                                    token_expiration_in_seconds);
   std::cout << "Chat App Token:" << app_token << std::endl;
+
+  auto user_token_with_privilege = ChatTokenBuilder2::BuildUserTokenWithPrivilege(
+      app_id, app_certificate, user_id, channel_name, rtc_account, rtm_account,
+      rtc_role, token_expiration_in_seconds, privilege_expiration_in_seconds);
+  std::cout << "Chat user with RTC and RTM: " << user_token_with_privilege << std::endl;
+
+  auto app_token_with_privilege = ChatTokenBuilder2::BuildAppTokenWithPrivilege(
+      app_id, app_certificate, channel_name, rtc_account, rtm_account,
+      rtc_role, token_expiration_in_seconds, privilege_expiration_in_seconds);
+  std::cout << "Chat app with RTC and RTM: " << app_token_with_privilege << std::endl;
 
   return 0;
 }

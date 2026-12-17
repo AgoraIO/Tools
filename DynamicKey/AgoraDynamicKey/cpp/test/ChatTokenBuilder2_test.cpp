@@ -63,7 +63,6 @@ class ChatTokenBuilder2_test : public testing::Test {
     EXPECT_EQ(service->privileges_[ServiceChat::kPrivilegeApp], expire_);
   }
 
- private:
   std::string app_id_;
   std::string app_cert_;
   std::string user_id_;
@@ -77,4 +76,44 @@ TEST_F(ChatTokenBuilder2_test, testChatTokenBuilderBuildUserToken) {
 // Tests Chat app token generation.
 TEST_F(ChatTokenBuilder2_test, testChatTokenBuilderBuildAppToken) {
   TestChatTokenBuilderBuildAppToken();
+}
+
+TEST_F(ChatTokenBuilder2_test, BuildUserTokenWithPrivilege) {
+  const auto token = ChatTokenBuilder2::BuildUserTokenWithPrivilege(
+      app_id_, app_cert_, user_id_, "room", "rtc-user", "rtm-user",
+      UserRole::kRolePublisher, expire_, 120);
+  AccessToken2 parser;
+  ASSERT_TRUE(parser.FromString(token));
+  EXPECT_EQ(parser.signature_, parser.GenerateSignature(app_cert_));
+  ASSERT_EQ(3u, parser.services_.size());
+  ASSERT_EQ(1u, parser.services_.count(ServiceChat::kServiceType));
+  ASSERT_EQ(1u, parser.services_.count(ServiceRtc::kServiceType));
+  ASSERT_EQ(1u, parser.services_.count(ServiceRtm::kServiceType));
+  auto& chat = parser.services_.find(ServiceChat::kServiceType)->second;
+  auto& rtc = parser.services_.find(ServiceRtc::kServiceType)->second;
+  auto& rtm = parser.services_.find(ServiceRtm::kServiceType)->second;
+  EXPECT_EQ(expire_, chat->privileges_.at(ServiceChat::kPrivilegeUser));
+  EXPECT_EQ(4u, rtc->privileges_.size());
+  EXPECT_EQ(120u, rtc->privileges_.at(ServiceRtc::kPrivilegeJoinChannel));
+  EXPECT_EQ(expire_, rtm->privileges_.at(ServiceRtm::kPrivilegeLogin));
+}
+
+TEST_F(ChatTokenBuilder2_test, BuildAppTokenWithPrivilege) {
+  const auto token = ChatTokenBuilder2::BuildAppTokenWithPrivilege(
+      app_id_, app_cert_, "room", "rtc-user", "rtm-user",
+      UserRole::kRoleSubscriber, expire_, 120);
+  AccessToken2 parser;
+  ASSERT_TRUE(parser.FromString(token));
+  EXPECT_EQ(parser.signature_, parser.GenerateSignature(app_cert_));
+  ASSERT_EQ(3u, parser.services_.size());
+  ASSERT_EQ(1u, parser.services_.count(ServiceChat::kServiceType));
+  ASSERT_EQ(1u, parser.services_.count(ServiceRtc::kServiceType));
+  ASSERT_EQ(1u, parser.services_.count(ServiceRtm::kServiceType));
+  auto& chat = parser.services_.find(ServiceChat::kServiceType)->second;
+  auto& rtc = parser.services_.find(ServiceRtc::kServiceType)->second;
+  auto& rtm = parser.services_.find(ServiceRtm::kServiceType)->second;
+  EXPECT_EQ(expire_, chat->privileges_.at(ServiceChat::kPrivilegeApp));
+  EXPECT_EQ(1u, rtc->privileges_.size());
+  EXPECT_EQ(120u, rtc->privileges_.at(ServiceRtc::kPrivilegeJoinChannel));
+  EXPECT_EQ(expire_, rtm->privileges_.at(ServiceRtm::kPrivilegeLogin));
 }

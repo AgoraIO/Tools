@@ -19,6 +19,43 @@ class ChatTokenBuilder2Test {
         assertEquals(EXPIRE, appService.privileges[AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP.intValue])
     }
 
+    @Test
+    fun buildsUserTokenWithPrivilege() {
+        val token = ChatTokenBuilder2().buildUserTokenWithPrivilege(
+            APP_ID, APP_CERTIFICATE, USER_ID, "room", "rtc-user", "rtm-user",
+            RtcTokenBuilder2.Role.ROLE_PUBLISHER, EXPIRE, 120
+        )
+        val parsed = AccessToken2()
+        assertTrue(parsed.parse(token))
+        assertTrue(parsed.verifySignature(APP_CERTIFICATE))
+        val chat = parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT).single() as AccessToken2.ServiceChat
+        assertEquals(USER_ID, chat.userId)
+        assertEquals(EXPIRE, chat.privileges[AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_USER.intValue])
+        val rtc = parsed.getServices(AccessToken2.SERVICE_TYPE_RTC).single()
+        assertEquals(4, rtc.privileges.size)
+        assertEquals(120, rtc.privileges[AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL.intValue])
+        val rtm = parsed.getServices(AccessToken2.SERVICE_TYPE_RTM).single()
+        assertEquals(EXPIRE, rtm.privileges[AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN.intValue])
+    }
+
+    @Test
+    fun buildsAppTokenWithPrivilege() {
+        val token = ChatTokenBuilder2().buildAppTokenWithPrivilege(
+            APP_ID, APP_CERTIFICATE, "room", "rtc-user", "rtm-user",
+            RtcTokenBuilder2.Role.ROLE_SUBSCRIBER, EXPIRE, 120
+        )
+        val parsed = AccessToken2()
+        assertTrue(parsed.parse(token))
+        assertTrue(parsed.verifySignature(APP_CERTIFICATE))
+        val chat = parsed.getServices(AccessToken2.SERVICE_TYPE_CHAT).single() as AccessToken2.ServiceChat
+        assertEquals("", chat.userId)
+        assertEquals(EXPIRE, chat.privileges[AccessToken2.PrivilegeChat.PRIVILEGE_CHAT_APP.intValue])
+        val rtc = parsed.getServices(AccessToken2.SERVICE_TYPE_RTC).single()
+        assertEquals(1, rtc.privileges.size)
+        assertEquals(120, rtc.privileges[AccessToken2.PrivilegeRtc.PRIVILEGE_JOIN_CHANNEL.intValue])
+        val rtm = parsed.getServices(AccessToken2.SERVICE_TYPE_RTM).single()
+        assertEquals(EXPIRE, rtm.privileges[AccessToken2.PrivilegeRtm.PRIVILEGE_LOGIN.intValue])
+    }
     /** Parses and verifies a generated Chat token. */
     private fun parseChatService(token: String): AccessToken2.ServiceChat {
         val parser = AccessToken2()

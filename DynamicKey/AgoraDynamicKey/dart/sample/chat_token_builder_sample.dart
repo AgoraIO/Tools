@@ -7,7 +7,12 @@ void main() {
   final appId = Platform.environment['AGORA_APP_ID'] ?? '';
   final appCertificate = Platform.environment['AGORA_APP_CERTIFICATE'] ?? '';
   const userUuid = 'a7180cb0-1d4a-11ed-9210-89ff47c9da5e';
-  const expireSeconds = 600;
+  const channelName = '7d72365eb983485397e3e3f9d460bdda';
+  const rtcAccount = '2882341273';
+  const rtmAccount = '2882341273';
+  const rtcRole = RtcRole.publisher;
+  const tokenExpirationInSeconds = 3600;
+  const privilegeExpirationInSeconds = 3600;
 
   if (appId.isEmpty || appCertificate.isEmpty) {
     stderr.writeln(
@@ -23,7 +28,7 @@ void main() {
     ChatTokenBuilder.buildChatAppToken(
       appId: appId,
       appCertificate: appCertificate,
-      expireSeconds: expireSeconds,
+      expireSeconds: tokenExpirationInSeconds,
     ),
   );
   _printToken(
@@ -32,7 +37,36 @@ void main() {
       appId: appId,
       appCertificate: appCertificate,
       userUuid: userUuid,
-      expireSeconds: expireSeconds,
+      expireSeconds: tokenExpirationInSeconds,
+    ),
+  );
+
+  _printToken(
+    'Chat user with RTC and RTM',
+    ChatTokenBuilder.buildChatUserTokenWithPrivilege(
+      appId: appId,
+      appCertificate: appCertificate,
+      userUuid: userUuid,
+      channelName: channelName,
+      rtcAccount: rtcAccount,
+      rtmAccount: rtmAccount,
+      rtcRole: rtcRole,
+      tokenExpireSeconds: tokenExpirationInSeconds,
+      privilegeExpireSeconds: privilegeExpirationInSeconds,
+    ),
+  );
+
+  _printToken(
+    'Chat app with RTC and RTM',
+    ChatTokenBuilder.buildChatAppTokenWithPrivilege(
+      appId: appId,
+      appCertificate: appCertificate,
+      channelName: channelName,
+      rtcAccount: rtcAccount,
+      rtmAccount: rtmAccount,
+      rtcRole: rtcRole,
+      tokenExpireSeconds: tokenExpirationInSeconds,
+      privilegeExpireSeconds: privilegeExpirationInSeconds,
     ),
   );
 }

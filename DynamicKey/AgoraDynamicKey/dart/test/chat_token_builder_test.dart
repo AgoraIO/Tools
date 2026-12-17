@@ -41,5 +41,54 @@ void main() {
       expect(service.userId, isEmpty);
       expect(service.privileges[ServiceChat.privilegeApp], expireSeconds);
     });
+
+    test('buildChatUserTokenWithPrivilege includes RTC and RTM', () {
+      final token = ChatTokenBuilder.buildChatUserTokenWithPrivilege(
+        appId: appId,
+        appCertificate: appCertificate,
+        userUuid: userUuid,
+        channelName: 'room',
+        rtcAccount: 'rtc-user',
+        rtmAccount: 'rtm-user',
+        rtcRole: RtcRole.publisher,
+        tokenExpireSeconds: expireSeconds,
+        privilegeExpireSeconds: 120,
+      );
+      final parsed = AccessToken.empty();
+      expect(parsed.parse(token), isTrue);
+      expect(parsed.verifySignature(appCertificate), isTrue);
+      final chat = parsed.getServices(Service.CHAT).single as ServiceChat;
+      expect(chat.userId, userUuid);
+      expect(chat.privileges, {ServiceChat.privilegeUser: expireSeconds});
+      final rtc = parsed.getServices(Service.RTC).single as ServiceRtc;
+      expect(rtc.privileges, hasLength(4));
+      expect(rtc.privileges[ServiceRtc.privilegeJoinChannel], 120);
+      final rtm = parsed.getServices(Service.RTM).single as ServiceRtm;
+      expect(rtm.privileges[ServiceRtm.privilegeLogin], expireSeconds);
+    });
+
+    test('buildChatAppTokenWithPrivilege includes RTC and RTM', () {
+      final token = ChatTokenBuilder.buildChatAppTokenWithPrivilege(
+        appId: appId,
+        appCertificate: appCertificate,
+        channelName: 'room',
+        rtcAccount: 'rtc-user',
+        rtmAccount: 'rtm-user',
+        rtcRole: RtcRole.subscriber,
+        tokenExpireSeconds: expireSeconds,
+        privilegeExpireSeconds: 120,
+      );
+      final parsed = AccessToken.empty();
+      expect(parsed.parse(token), isTrue);
+      expect(parsed.verifySignature(appCertificate), isTrue);
+      final chat = parsed.getServices(Service.CHAT).single as ServiceChat;
+      expect(chat.userId, '');
+      expect(chat.privileges, {ServiceChat.privilegeApp: expireSeconds});
+      final rtc = parsed.getServices(Service.RTC).single as ServiceRtc;
+      expect(rtc.privileges, hasLength(1));
+      expect(rtc.privileges[ServiceRtc.privilegeJoinChannel], 120);
+      final rtm = parsed.getServices(Service.RTM).single as ServiceRtm;
+      expect(rtm.privileges[ServiceRtm.privilegeLogin], expireSeconds);
+    });
   });
 }

@@ -10,6 +10,8 @@
 // The samples of ChatTokenBuilder2 refer to the functions in test/AgoraIO.Tests/AccessToken2Test.cs : 
 // ChatToken_buildUserToken
 // ChatToken_buildAppToken
+// ChatToken_buildUserTokenWithPrivilege
+// ChatToken_buildAppTokenWithPrivilege
 
 // The samples of FpaTokenBuilder2 refer to the function in test/AgoraIO.Tests/AccessToken2Test.cs : 
 // FpaToken_buildToken
